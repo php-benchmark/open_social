@@ -1,3 +1,9 @@
 .DS_Store
 .idea
 PATCHES.txt
+
+# Ignore Claude local folder
+.claude/
+
+# Ignore spec files in this directory
+*.spec
