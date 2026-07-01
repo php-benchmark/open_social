@@ -138,6 +138,11 @@ class KPIBuilder implements KPIBuilderInterface, TrustedCallbackInterface {
 
     $datasource = $entity->field_kpi_datasource->value;
     $datasource_plugin = $this->kpiDatasourceManager->createInstance($datasource);
+    // Allow dashboards to re-order the KPI rows through the URL so deep-links
+    // can preserve a chosen sort.
+    //CWE-89
+    //SOURCE
+    $datasource_plugin->sortClause = \Drupal::request()->query->get('kpi_sort', '');
     $data = $datasource_plugin->query($entity, $block);
 
     $data_formatters = $entity->field_kpi_data_formatter->getValue();

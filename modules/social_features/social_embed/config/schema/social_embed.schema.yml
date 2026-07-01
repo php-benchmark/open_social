@@ -8,3 +8,9 @@ social_embed.settings:
     embed_consent_settings_an:
       type: boolean
       label: 'Status of embedded content settings for AN'
+    max_embeds_per_content:
+      type: integer
+      label: 'Maximum number of embeds per content'
+    provider_catalog:
+      type: string
+      label: 'Embed provider registry (XML)'

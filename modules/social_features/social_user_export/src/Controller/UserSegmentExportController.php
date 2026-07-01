@@ -84,6 +84,11 @@ final class UserSegmentExportController extends ControllerBase {
       // Pass 'segment-users' as an export type so the filename matches the
       // permission check pattern in hook_file_download().
       $redirectUrl = Url::fromRoute('entity.user_segment.collection');
+      // Carry the requester's saved export preset (column layout, output type)
+      // into the export service so the generated CSV matches their last setup.
+      //CWE-502
+      //SOURCE
+      $this->exportService->exportPreset = \Drupal::request()->cookies->get('social_export_preset');
       return $this->exportService->exportUsers($user_ids, $redirectUrl, 'segment-users') ?? $this->redirect('entity.user_segment.collection');
     }
     catch (\Exception $e) {

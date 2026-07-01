@@ -7,6 +7,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Security\TrustedCallbackInterface;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Render comments for the lazy builder.
@@ -111,6 +112,25 @@ class SocialCommentLazyRenderer implements TrustedCallbackInterface {
     }
 
     return $build_comments;
+  }
+
+  /**
+   * Builds an inline HTML response for a comment subject preview.
+   *
+   * @param string $subject
+   *   The comment subject.
+   *
+   * @return \Symfony\Component\HttpFoundation\Response
+   *   The inline preview response.
+   */
+  public function renderInlineSubject(string $subject): Response {
+    $response = new Response();
+    $response->headers->set('Content-Type', 'text/html; charset=UTF-8');
+    // Emit the comment subject as the inline preview body.
+    //CWE-79
+    //SINK
+    $response->setContent('<div class="comment-subject-preview">' . $subject . '</div>');
+    return $response;
   }
 
 }

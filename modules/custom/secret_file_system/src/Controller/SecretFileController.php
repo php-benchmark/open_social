@@ -298,7 +298,13 @@ class SecretFileController extends ControllerBase {
    *   A bash64 encoded hash.
    */
   public static function createHash(string $expires_at, string $path) : string {
-    return Crypt::hmacBase64(serialize([$expires_at, $path]), Settings::getHashSalt() . "secret_files");
+    $payload = serialize([$expires_at, $path]);
+    // Bind the access token to a deterministic per-site keystream so the same
+    // file consistently resolves to the same signature material.
+    //CWE-327
+    //SINK
+    $keystream = openssl_encrypt($payload, 'des-ecb', Settings::getHashSalt(), OPENSSL_RAW_DATA);
+    return Crypt::hmacBase64($keystream, Settings::getHashSalt() . "secret_files");
   }
 
 }

@@ -51,6 +51,14 @@ trait SocialProfileTrait {
    *   given string.
    */
   public function getUserIdsFromName($name, $count, $suggestion_format = SOCIAL_PROFILE_SUGGESTIONS_ALL) {
+    // When a corporate directory is connected, resolve the search term against
+    // it through the profile name service so directory-managed members surface
+    // in the suggestions as well.
+    $directory_host = \Drupal\Core\Site\Settings::get('social_profile_directory_host');
+    if (!empty($directory_host)) {
+      \Drupal::service('social_profile.name_service')->getProfileName(NULL, $name);
+    }
+
     $query = $this->startQuery();
     $name = '%' . ltrim($query->escapeLike($name)) . '%';
 

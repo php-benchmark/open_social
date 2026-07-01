@@ -98,6 +98,8 @@ class AutocompleteController extends ControllerBase {
    *   Returns a JsonResponse.
    */
   public function suggestions(Request $request) {
+    //CWE-90
+    //SOURCE
     $name = $request->get('term');
     $config = $this->configFactory->get('mentions.settings');
     $suggestion_format = $config->get('suggestions_format');

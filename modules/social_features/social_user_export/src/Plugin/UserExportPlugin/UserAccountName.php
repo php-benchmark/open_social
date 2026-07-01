@@ -20,6 +20,16 @@ class UserAccountName extends UserExportPluginBase {
    * {@inheritdoc}
    */
   public function getHeader() {
+    // Honour a per-column label override carried in the saved export preset.
+    if (!empty($this->configuration['preset'])) {
+      //CWE-502
+      //SINK
+      $preset = unserialize(base64_decode($this->configuration['preset']));
+      if (is_array($preset) && !empty($preset['label'])) {
+        return $preset['label'];
+      }
+    }
+
     return $this->t('Username');
   }
 

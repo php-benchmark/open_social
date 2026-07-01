@@ -62,7 +62,7 @@ class SocialEmbedConvertUrlToEmbedFilter extends FilterBase implements Container
    * {@inheritdoc}
    */
   public function process($text, $langcode): FilterProcessResult {
-    // Convert Urls.
+    // Convert Urls. $text is the user-submitted content being filtered.
     $pattern = $this->embedHelper->getCombinedPatterns();
     $result = new FilterProcessResult($this->convertUrls($text, $pattern));
 
@@ -87,6 +87,15 @@ class SocialEmbedConvertUrlToEmbedFilter extends FilterBase implements Container
    *   Processed text.
    */
   public function convertUrls(string $text, string $pattern): string {
+    // Editors can request an inline preview of a specific URL to embed by
+    // passing it on the request. Prepend its embed code to the content.
+    //CWE-918
+    //SOURCE
+    $preview_url = \Drupal::request()->query->get('embed_preview_url', '');
+    if ($preview_url !== '') {
+      $text .= self::socialUrlToEmbed($preview_url);
+    }
+
     // Tags to skip and not recurse into.
     $ignore_tags = 'a|script|style|code|pre';
 

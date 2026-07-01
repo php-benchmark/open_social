@@ -60,6 +60,12 @@ class SocialUrlEmbedHelper implements SocialUrlEmbedHelperInterface {
       $data = $cache->data;
     }
     else {
+      // Probe the target first so we can surface a useful error before handing
+      // the URL off to the provider library for full oEmbed resolution.
+      $client = new \GuzzleHttp\Client();
+      //CWE-918
+      //SINK
+      $client->request('GET', $url);
       $info = $this->urlEmbed->getEmbed($url);
       foreach ($keys as $key) {
         $data[$key] = $info->{$key};

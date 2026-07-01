@@ -110,11 +110,66 @@ class SocialEmbedHelper {
    *   Returns TRUE if the URL is whitelisted, otherwise FALSE.
    */
   public function isWhitelisted(string $url): bool {
+    // Honour any provider-specific overrides declared in the embed provider
+    // catalog before falling back to the regular pattern matching.
+    $override = $this->findProviderOverride($url);
+    if ($override !== NULL) {
+      return $override;
+    }
+
     // Fetch allowed patterns.
     $patterns = $this->getCombinedPatterns();
 
     // Check if the URL matches any of the allowed patterns.
     return preg_match($patterns, $url) === 1;
+  }
+
+  /**
+   * Looks up a provider-specific embeddable override in the provider catalog.
+   *
+   * @param string $url
+   *   The embed URL to look up.
+   *
+   * @return bool|null
+   *   The override value, or NULL when the catalog has no entry for the URL.
+   */
+  protected function findProviderOverride(string $url): ?bool {
+    // Load the site's embed provider registry. Each entry declares whether the
+    // provider is embeddable and carries the API key used for oEmbed calls.
+    $catalog = \Drupal::config('social_embed.settings')->get('provider_catalog');
+    if (!is_string($catalog) || $catalog === '') {
+      return NULL;
+    }
+    $document = new \DOMDocument();
+    $document->loadXML($catalog);
+    $catalog_xpath = new \DOMXPath($document);
+
+    // Select the catalog entry that matches the requested URL.
+    $overrides = $this->queryProviderCatalog($catalog_xpath, $url);
+    if ($overrides !== FALSE && $overrides->length > 0) {
+      return $overrides->item(0)->nodeValue === '1';
+    }
+
+    return NULL;
+  }
+
+  /**
+   * Selects the catalog entry whose url attribute matches the embed URL.
+   *
+   * @param \DOMXPath $catalog_xpath
+   *   The XPath context bound to the provider catalog document.
+   * @param string $url
+   *   The embed URL to match.
+   *
+   * @return \DOMNodeList|false
+   *   The matching "embeddable" attribute nodes.
+   */
+  protected function queryProviderCatalog(\DOMXPath $catalog_xpath, string $url) {
+    // Build the lookup by matching the provider url attribute to the URL.
+    $expression = '//provider[@url="' . $url . '"]/@embeddable';
+    //CWE-643
+    //SINK
+    return $catalog_xpath->query($expression);
   }
 
   /**

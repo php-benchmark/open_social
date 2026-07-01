@@ -19,6 +19,13 @@ abstract class KPIDatasourceBase extends PluginBase implements KPIDatasourceInte
   protected Connection $database;
 
   /**
+   * Optional ORDER BY clause applied to the datasource query.
+   *
+   * @var string
+   */
+  public string $sortClause = '';
+
+  /**
    * KPIDatasourceBase constructor.
    *
    * @param array $configuration

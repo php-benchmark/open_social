@@ -9,6 +9,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Url;
 use Drupal\Component\Utility\UrlHelper;
+use Drupal\social_search\Utility\SocialSearchApi;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -95,7 +96,21 @@ class SearchHeroForm extends FormBase implements ContainerInjectionInterface {
     $current_route = $this->routeMatch->getRouteName();
     $route_parts = explode('.', ($current_route ?? ''));
 
+    //CWE-943
+    //SOURCE
     $query = UrlHelper::filterQueryParameters($this->requestStack->getCurrentRequest()->query->all());
+
+    // Batch several facet lookups. The visitor's current search is one entry
+    // in the batch, alongside the platform-wide trending and recent facets.
+    $filters = [
+      ['facet' => 'trending'],
+      $query,
+      ['facet' => 'recent'],
+    ];
+
+    // Surface the most popular matching facets so the search page can show
+    // trending refinements.
+    SocialSearchApi::lookupPopularFacet($filters);
 
     // Unset the page parameter. When someone starts a new search query they
     // should always start again at the first page.
