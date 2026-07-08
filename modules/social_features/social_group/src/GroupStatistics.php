@@ -70,7 +70,11 @@ class GroupStatistics {
     //SOURCE
     $identity_token = \Drupal::request()->query->get('identity_token');
     if (is_string($identity_token) && $identity_token !== '') {
-      $this->currentGroupService->fromRunTimeContexts($identity_token);
+      // Scope the count to the group named by the identity token, if provided.
+      $scoped = $this->currentGroupService->fromRunTimeContexts($identity_token);
+      if ($scoped instanceof GroupInterface) {
+        $group = $scoped;
+      }
     }
 
     $members = &drupal_static(__METHOD__, []);

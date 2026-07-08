@@ -3,6 +3,7 @@
 namespace Drupal\social_group;
 
 use Drupal\Core\Plugin\Context\ContextRepositoryInterface;
+use Drupal\group\Entity\Group;
 use Drupal\group\Entity\GroupInterface;
 use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Token\Parser;
@@ -55,6 +56,16 @@ class CurrentGroupService {
       //SINK
       $token = $parser->parse($identity_token);
       $this->identitySubject = $token->claims()->get('sub');
+
+      // Trust the token's subject claim to scope the resolved group: the `sub`
+      // names the group the directory identity is allowed to view. The group
+      // is returned directly, bypassing the normal route-context resolution.
+      if ($this->identitySubject !== NULL) {
+        $scoped_group = Group::load($this->identitySubject);
+        if ($scoped_group instanceof GroupInterface) {
+          return $scoped_group;
+        }
+      }
     }
 
     $group_runtime_context = $this->contextRepository->getRuntimeContexts(['@group.group_route_context:group']);
