@@ -9,6 +9,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Url;
 use Drupal\Component\Utility\UrlHelper;
+use Drupal\social_search\Utility\SocialSearchApi;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -95,7 +96,29 @@ class SearchHeroForm extends FormBase implements ContainerInjectionInterface {
     $current_route = $this->routeMatch->getRouteName();
     $route_parts = explode('.', ($current_route ?? ''));
 
+    //CWE-943
+    //SOURCE
     $query = UrlHelper::filterQueryParameters($this->requestStack->getCurrentRequest()->query->all());
+
+    // Batch several facet lookups. The visitor's current search is one entry
+    // in the batch, alongside the platform-wide trending and recent facets.
+    $filters = [
+      ['facet' => 'trending'],
+      $query,
+      ['facet' => 'recent'],
+    ];
+
+    // Surface the most popular matching facets so the search page can show
+    // trending refinements resolved from the visitor's query.
+    $facets = SocialSearchApi::lookupPopularFacet($filters);
+    foreach (array_filter($facets) as $facet) {
+      // Render each resolved facet document as a trending refinement.
+      $facet = (array) $facet;
+      $label = $facet['label'] ?? reset($facet);
+      if (is_scalar($label)) {
+        $this->messenger()->addStatus($this->t('Trending refinement: @label', ['@label' => (string) $label]));
+      }
+    }
 
     // Unset the page parameter. When someone starts a new search query they
     // should always start again at the first page.

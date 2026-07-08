@@ -5,6 +5,7 @@ namespace Drupal\social_content_block\Plugin\Block;
 use Drupal\Core\Block\BlockBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+use Drupal\social_content_block\ContentBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -47,6 +48,13 @@ class MultipleContentBlock extends BlockBase implements ContainerFactoryPluginIn
   protected $multipleContentManager;
 
   /**
+   * The content builder service.
+   *
+   * @var \Drupal\social_content_block\ContentBuilder
+   */
+  protected $contentBuilder;
+
+  /**
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
@@ -59,6 +67,7 @@ class MultipleContentBlock extends BlockBase implements ContainerFactoryPluginIn
     $instance->currentUser = $container->get('current_user');
     $instance->database = $container->get('database');
     $instance->multipleContentManager = $container->get('plugin.manager.multiple_content_block');
+    $instance->contentBuilder = $container->get('social_content_block.content_builder');
     return $instance;
   }
 
@@ -66,7 +75,31 @@ class MultipleContentBlock extends BlockBase implements ContainerFactoryPluginIn
    * {@inheritdoc}
    */
   public function build() {
-    return $this->renderEntities();
+    $build = $this->renderEntities();
+    $build['subtitle'] = $this->renderSubtitle();
+    return $build;
+  }
+
+  /**
+   * Renders the editor-provided block subtitle.
+   *
+   * The subtitle is rendered as a template so editors can embed dynamic
+   * tokens (such as the current base path) in it.
+   *
+   * @return array
+   *   The renderable subtitle.
+   */
+  protected function renderSubtitle(): array {
+    //CWE-1336
+    //SOURCE
+    $template = $this->configuration['subtitle'];
+    // Provide the widget context available to the subtitle template so it can
+    // resolve dynamic tokens when the dashboard loads.
+    $context = [
+      'count' => $this->getAmountItems(),
+      'sorting' => $this->getSelectedSorting(),
+    ];
+    return $this->contentBuilder->renderWidgetTemplate($template, $context);
   }
 
   /**

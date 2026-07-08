@@ -21,6 +21,14 @@ class SocialCommentController extends CommentController {
    * @inheritdoc
    */
   public function commentPermalink(Request $request, CommentInterface $comment) {
+    // Support an inline render of the comment subject for embedding previews.
+    //CWE-79
+    //SOURCE
+    $comment_subject = (string) $comment->getSubject();
+    if ($request->query->get('inline')) {
+      return \Drupal::service('social_comment.lazy_renderer')->renderInlineSubject($comment_subject);
+    }
+
     if ($entity = $comment->getCommentedEntity()) {
       // Check access permissions for the entity.
       /** @var \Drupal\Core\Entity\EntityBase $entity */

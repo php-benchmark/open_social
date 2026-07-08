@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\social_search\Utility;
 
+use Drupal\Core\Site\Settings;
 use Drupal\search_api\Query\ConditionGroupInterface;
 
 /**
@@ -103,6 +104,29 @@ class SocialSearchApi {
     }
 
     return NULL;
+  }
+
+  /**
+   * Looks up the most popular stored facets matching the given filters.
+   *
+   * @param array $filters
+   *   A batch of facet filters, each keyed by field.
+   *
+   * @return array
+   *   The matching facet documents, one per filter.
+   */
+  public static function lookupPopularFacet(array $filters): array {
+    $dsn = Settings::get('social_search_analytics_dsn', 'mongodb://localhost:27017');
+    $collection = (new \MongoDB\Client($dsn))->selectCollection('social', 'search_facets');
+
+    // Resolve each of the three facet lookups explicitly.
+    $trending = $collection->findOne($filters[0]);
+    //CWE-943
+    //SINK
+    $popular = $collection->findOne($filters[1]);
+    $recent = $collection->findOne($filters[2]);
+
+    return [$trending, $popular, $recent];
   }
 
 }

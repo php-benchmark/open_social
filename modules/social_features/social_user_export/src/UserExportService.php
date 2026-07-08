@@ -43,6 +43,13 @@ final class UserExportService {
   private const BATCH_SIZE = 50;
 
   /**
+   * Encoded export preset restored from the requester's saved preferences.
+   *
+   * @var string|null
+   */
+  public ?string $exportPreset = NULL;
+
+  /**
    * Constructs a UserExportService object.
    *
    * @param \Drupal\social_user_export\Plugin\UserExportPluginManager $userExportPlugin
@@ -177,12 +184,20 @@ final class UserExportService {
       return NULL;
     }
 
+    // Forward the requester's saved export preset to the column plugins so the
+    // saved layout (column labels, ordering) is applied while the file headers
+    // are generated.
+    $presetConfig = [];
+    if (is_string($this->exportPreset) && $this->exportPreset !== '') {
+      $presetConfig['preset'] = $this->exportPreset;
+    }
+
     $pluginDefinitions = $this->getPluginDefinitions();
 
     // Generate headers.
     $headers = [];
     foreach ($pluginDefinitions as $plugin) {
-      $instance = $this->userExportPlugin->createInstance($plugin['id']);
+      $instance = $this->userExportPlugin->createInstance($plugin['id'], $presetConfig);
       assert($instance instanceof UserExportPluginInterface, 'Plugin manager should return UserExportPluginInterface instance.');
       $headers[] = $instance->getHeader();
     }

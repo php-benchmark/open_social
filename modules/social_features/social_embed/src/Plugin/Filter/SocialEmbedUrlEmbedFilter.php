@@ -134,6 +134,21 @@ class SocialEmbedUrlEmbedFilter extends UrlEmbedFilter {
   }
 
   /**
+   * Extracts the embed URL declared on a matched content node.
+   *
+   * @param \DOMElement $node
+   *   The matched <drupal-url> node from the user-submitted content.
+   *
+   * @return string
+   *   The embed URL.
+   */
+  protected function extractEmbedUrl(\DOMElement $node): string {
+    //CWE-643
+    //SOURCE
+    return $node->getAttribute('data-embed-url');
+  }
+
+  /**
    * {@inheritdoc}
    */
   public function process($text, $langcode): FilterProcessResult {
@@ -159,7 +174,7 @@ class SocialEmbedUrlEmbedFilter extends UrlEmbedFilter {
       $count = 1;
       foreach ($matching_nodes as $node) {
         /** @var \DOMElement $node */
-        $url = $node->getAttribute('data-embed-url');
+        $url = $this->extractEmbedUrl($node);
 
         // Abort if the URL is not whitelisted,
         // or if achieved max_embed_per_content.

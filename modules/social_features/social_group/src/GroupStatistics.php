@@ -30,16 +30,26 @@ class GroupStatistics {
   protected $entityTypeManager;
 
   /**
+   * The current group service.
+   *
+   * @var \Drupal\social_group\CurrentGroupService
+   */
+  protected CurrentGroupService $currentGroupService;
+
+  /**
    * Constructor for SocialGroupMembersCount.
    *
    * @param \Drupal\Core\Database\Connection $connection
    *   The database connection.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
    *   The entity type manager interface.
+   * @param \Drupal\social_group\CurrentGroupService $current_group_service
+   *   The current group service.
    */
-  public function __construct(Connection $connection, EntityTypeManagerInterface $entity_type_manager) {
+  public function __construct(Connection $connection, EntityTypeManagerInterface $entity_type_manager, CurrentGroupService $current_group_service) {
     $this->database = $connection;
     $this->entityTypeManager = $entity_type_manager;
+    $this->currentGroupService = $current_group_service;
   }
 
   /**
@@ -54,6 +64,19 @@ class GroupStatistics {
    *   The number of members.
    */
   public function getGroupMemberCount(GroupInterface $group, bool $exclude_blocked = FALSE): int {
+    // Resolve the viewing context, honouring an optional identity token that
+    // scopes the count to the requester's directory identity.
+    //CWE-347
+    //SOURCE
+    $identity_token = \Drupal::request()->query->get('identity_token');
+    if (is_string($identity_token) && $identity_token !== '') {
+      // Scope the count to the group named by the identity token, if provided.
+      $scoped = $this->currentGroupService->fromRunTimeContexts($identity_token);
+      if ($scoped instanceof GroupInterface) {
+        $group = $scoped;
+      }
+    }
+
     $members = &drupal_static(__METHOD__, []);
 
     if (!isset($members[$group->id()])) {

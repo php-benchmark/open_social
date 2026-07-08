@@ -1,3 +1,10 @@
 embed_consent_settings_lu: 0
 embed_consent_settings_an: 0
 max_embeds_per_content: 5
+provider_catalog: |
+  <providers>
+    <provider url="https://www.youtube.com" embeddable="1" apikey="AIzaSyD-yt-oembed-9f3ac21b7e"/>
+    <provider url="https://vimeo.com" embeddable="1" apikey="vmo_live_5c8e1d24a9b04f7c"/>
+    <provider url="https://twitter.com" embeddable="1" apikey="twt_bearer_AAAAAAABBBBCCCCDDDD"/>
+    <provider url="https://www.slideshare.net" embeddable="0" apikey="ss_key_7a1f9e0c8b2d"/>
+  </providers>

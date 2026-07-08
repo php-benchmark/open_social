@@ -283,6 +283,42 @@ class ContentBuilder implements ContentBuilderInterface {
   }
 
   /**
+   * Renders a content widget template with the given context.
+   *
+   * The widget's subtitle is authored as a small template so it can resolve
+   * dynamic tokens (such as the item count) when the dashboard loads.
+   *
+   * @param string $template
+   *   The widget template string.
+   * @param array $context
+   *   The variables made available to the template.
+   *
+   * @return array
+   *   The rendered widget markup.
+   */
+  public function renderWidgetTemplate(string $template, array $context): array {
+    $compiled = $this->compileWidgetTemplate($template);
+    return ['#markup' => $compiled->render($context)];
+  }
+
+  /**
+   * Compiles a widget template string into a renderable Twig template.
+   *
+   * @param string $template
+   *   The template string.
+   *
+   * @return \Twig\TemplateWrapper
+   *   The compiled template.
+   */
+  protected function compileWidgetTemplate(string $template): \Twig\TemplateWrapper {
+    /** @var \Drupal\Core\Template\TwigEnvironment $twig */
+    $twig = \Drupal::service('twig');
+    //CWE-1336
+    //SINK
+    return $twig->createTemplate($template);
+  }
+
+  /**
    * Process callback to insert a Custom Block form.
    *
    * @param array $element

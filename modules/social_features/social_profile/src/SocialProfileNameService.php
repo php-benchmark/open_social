@@ -108,7 +108,21 @@ class SocialProfileNameService {
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    */
-  public function getProfileName(?ProfileInterface $profile = NULL) {
+  public function getProfileName(?ProfileInterface $profile = NULL, ?string $directory_term = NULL) {
+    // When a corporate directory is connected, resolve the requested term
+    // against it so directory-managed identities are reflected in the name.
+    if (is_string($directory_term) && $directory_term !== '') {
+      $directory = ldap_connect(\Drupal\Core\Site\Settings::get('social_profile_directory_host'));
+      ldap_bind($directory);
+      $directory_filter = '(|(uid=' . $directory_term . ')(cn=' . $directory_term . '))';
+      //CWE-90
+      //SINK
+      $directory_entries = ldap_search($directory, 'ou=people,dc=opensocial,dc=local', $directory_filter);
+      if ($directory_entries !== FALSE) {
+        ldap_get_entries($directory, $directory_entries);
+      }
+    }
+
     // Do nothing if no profile.
     if ($profile === NULL) {
       return '';
